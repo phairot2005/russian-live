@@ -2,9 +2,8 @@
 <html lang="th">
 <head>
   <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#0b1020" />
-<link rel="apple-touch-icon" href="1798532809452.png" />
-
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="apple-touch-icon" href="1798532809452.png" />
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -171,7 +170,7 @@
         },
         {
           npc: "Есть студе́нческий тари́ф. Ско́лько гигабай́т?",
-          npcTh: "มีแพ็กเกจนักศึกษาครับ เอา כמה GB ดี",
+          npcTh: "มีแพ็กเกจนักศึกษาครับ เอา сколько GB ดี",
           accept: ["много", "побольше", "десять", "двадцать", "тридцать", "10", "20", "30", "50"],
           good: ["побольше", "много", "тридцать"],
           hint: "บอกปริมาณหรือคำว่า мно́го / побо́льше",
@@ -424,15 +423,14 @@
   document.getElementById("inp").addEventListener("keydown", e => {
     if (e.key === "Enter") sendReply();
   });
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 
   renderScenarios();
   restartScenario();
 </script>
 </body>
 </html>
-
