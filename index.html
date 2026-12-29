@@ -55,6 +55,7 @@
     .roots-strip {
       display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center;
     }
+    body.hide-roots .roots-strip { display: none; }
     .roots-strip .lbl { font-size: 0.78rem; color: var(--muted); }
     .root-chip {
       background: var(--bg); color: var(--accent-2); border: 1px solid var(--line);
@@ -103,9 +104,14 @@
       <div class="brand">Russian Live • ตอบโต้สด</div>
       <div class="top-btns">
         <button id="thBtn" onclick="toggleTh()">ซ่อนไทย</button>
+        <button id="rootsBtn" onclick="toggleRoots()">ซ่อนราก</button>
+        <button id="strictBtn" onclick="toggleStrict()">โหมด: กันเอง</button>
+        <button id="rateBtn" onclick="cycleRate()">ความเร็ว: 0.92x</button>
         <button onclick="showHint()">ใบ้โครง</button>
         <button onclick="fillSample()">ใส่ตัวอย่าง</button>
+        <button onclick="speakSample()">🔊 ฟังตัวอย่าง</button>
         <button onclick="practiceWeakest()">ซ้อมฉากอ่อน</button>
+        <button onclick="resetStats()">รีเซ็ตสถิติ</button>
         <button onclick="restartScenario()">เริ่มฉากใหม่</button>
       </div>
     </div>
@@ -131,14 +137,14 @@
 
   <div class="hint-bar">
     <span id="hintBox">ทริก: ไม่ต้องใส่ขีด ударение ก็ได้ แต่ต้องระวังเคสและคำสุภาพ</span>
-    <span id="scoreBox">คะแนนสะสม: 0 • สถิติฉากนี้: -</span>
+    <span id="scoreBox">คะแนนสะสม: 0 • สถิติฉากนี้: - • พลาดบ่อย: -</span>
   </div>
 </div>
 
 <script>
   const SCENARIOS = [
     {
-      id: "airport", name: "1. ตม. มอสโก", role: "เจ้าหน้าที่ ตม.",
+      id: "airport", name: "1. ตม. มอสโก", role: "เจ้าหน้าที่ ตม.", caseTag: "เคส 6",
       roots: [["уч", "เรียน"], ["общежи́т", "หอพัก"], ["докум", "เอกสาร"]],
       steps: [
         {
@@ -177,7 +183,7 @@
       ]
     },
     {
-      id: "sim", name: "2. ซิมนักศึกษา", role: "พนักงานร้านมือถือ",
+      id: "sim", name: "2. ซิมนักศึกษา", role: "พนักงานร้านมือถือ", caseTag: "เคส 5",
       roots: [["сет", "เครือข่าย"], ["плат", "จ่ายเงิน"], ["цен", "ราคา"]],
       steps: [
         {
@@ -216,7 +222,7 @@
       ]
     },
     {
-      id: "cafeteria", name: "3. โรงอาหารมหาลัย", role: "ป้าโรงอาหาร",
+      id: "cafeteria", name: "3. โรงอาหารมหาลัย", role: "ป้าโรงอาหาร", caseTag: "เคส 4",
       roots: [["ед", "อาหาร"], ["пи", "ดื่ม"], ["вкус", "รสชาติ"]],
       steps: [
         {
@@ -255,7 +261,7 @@
       ]
     },
     {
-      id: "repair", name: "4. ร้านซ่อมมือถือ/คอม", role: "ช่างซ่อม",
+      id: "repair", name: "4. ร้านซ่อมมือถือ/คอม", role: "ช่างซ่อม", caseTag: "อาการ",
       roots: [["звук", "เสียง"], ["лом", "พัง"], ["провер", "ตรวจ"]],
       steps: [
         {
@@ -294,7 +300,7 @@
       ]
     },
     {
-      id: "interview", name: "5. สัมภาษณ์ทุน", role: "กรรมการ",
+      id: "interview", name: "5. สัมภาษณ์ทุน", role: "กรรมการ", caseTag: "สุภาพ",
       roots: [["стипе́нд", "ทุน"], ["экза́м", "สอบ"], ["вопро́с", "คำถาม"]],
       steps: [
         {
@@ -331,9 +337,88 @@
           tipBad: "ลองใช้ Вопро́сов нет, спаси́бо"
         }
       ]
+    },
+    {
+      id: "dorm", name: "6. หอพัก / ผู้ดูแลหอ", role: "ผู้ดูแลหอ (комендант)", caseTag: "เคส 2",
+      roots: [["ключ", "กุญแจ"], ["комн", "ห้อง"], ["поряд", "ระเบียบ"]],
+      steps: [
+        {
+          npc: "До́брый ве́чер. Что-то случи́лось?",
+          npcTh: "สวัสดีตอนเย็น มีเรื่องอะไรเหรอ",
+          accept: ["ключ", "потерял", "забыл", "комната", "пропуск", "помогите"],
+          good: ["я потерял ключ", "забыл ключ в комнате", "нужен пропуск"],
+          sample: "Я потерял ключ от комнаты",
+          hint: "แจ้งปัญหา: Я потеря́л ключ หรือ Забы́л про́пуск",
+          tipOk: "แจ้งตรงประเด็น ผู้ดูแลหอเข้าใจทันที",
+          tipMid: "จับใจความได้ แต่ลองบอกให้ชัดว่าของอะไร",
+          tipBad: "ลองบอกคำว่า ключ (กุญแจ) หรือ про́пуск (บัตรผ่าน)"
+        },
+        {
+          npc: "Кака́я у вас ко́мната?",
+          npcTh: "อยู่ห้องเบอร์อะไร",
+          accept: ["комната", "номер", "триста", "четыреста", "сто", "двести", "пятсот"],
+          good: ["комната триста пять", "номер четыреста"],
+          sample: "Комната триста пять",
+          hint: "บอกเลขห้องสั้นๆ เช่น Ко́мната три́ста пять",
+          tipOk: "บอกเลขห้องชัดมาก!",
+          tipMid: "พอได้",
+          tipBad: "ลองบอกเลขห้องหรือคำว่า ко́мната"
+        },
+        {
+          npc: "Больше не теря́йте. Вот дублика́т.",
+          npcTh: "คราวหน้าอย่าทำหายอีกนะ นี่กุญแจสำรอง",
+          accept: ["спасибо", "хорошо", "понял", "больше не буду"],
+          good: ["спасибо, больше не буду", "хорошо, спасибо"],
+          sample: "Спасибо, больше не буду!",
+          hint: "รับปากแบบสุภาพ: Спаси́бо, бо́льше не бу́ду!",
+          tipOk: "รอดพ้นสายตาผู้ดูแลหอแบบเท่ๆ!",
+          tipMid: "โอเค",
+          tipBad: "อย่าลืมขอบคุณ: Спаси́бо!"
+        }
+      ]
+    },
+    {
+      id: "pharmacy", name: "7. ร้านยา / คลินิก", role: "เภสัชกร", caseTag: "อาการ",
+      roots: [["бол", "เจ็บ/ปวด"], ["леч", "รักษา"], ["здоров", "สุขภาพ"]],
+      steps: [
+        {
+          npc: "Чем я могу́ вам помо́чь?",
+          npcTh: "ให้ช่วยอะไรครับ",
+          accept: ["болит", "голова", "горло", "температура", "таблетки", "кашель"],
+          good: ["болит горло", "болит голова", "нужны таблетки"],
+          sample: "У меня болит горло",
+          hint: "บอกอาการ: У меня́ боли́т го́рло / голова́",
+          tipOk: "บอกอาการชัด เภสัชกรจัดยาได้ตรงจุด",
+          tipMid: "พอได้ แต่ลองเติมคำว่า боли́т",
+          tipBad: "ลองใช้ боли́т (ปวด) กับ го́рло หรือ голова́"
+        },
+        {
+          npc: "Температу́ра есть?",
+          npcTh: "มีไข้ไหมครับ",
+          accept: ["да", "нет", "немного", "тридцать семь", "тридцать восемь"],
+          good: ["нет, температуры нет", "немного, тридцать семь"],
+          sample: "Нет, температуры нет",
+          hint: "ตอบเรื่องไข้: Нет, температу́ры нет หรือ Немно́го",
+          tipOk: "ข้อมูลครบพร้อมรับยา!",
+          tipMid: "เข้าใจได้",
+          tipBad: "ตอบ да / нет หรือ температу́ры нет"
+        },
+        {
+          npc: "Принима́йте по́сле еды́. Выздоравливайте!",
+          npcTh: "ทานหลังอาหารนะ หายไวๆ ล่ะ",
+          accept: ["спасибо", "понятно", "хорошо"],
+          good: ["спасибо большое", "понял, спасибо"],
+          sample: "Спасибо большое!",
+          hint: "ขอบคุณ: Спаси́бо большо́е!",
+          tipOk: "ปิดฉากสวย พร้อมหายไวๆ!",
+          tipMid: "โอเค",
+          tipBad: "ลองใช้ Спаси́бо"
+        }
+      ]
     }
   ];
 
+  const RATES = [0.8, 0.92, 1.0];
   const KEY = "russian_live_v1";
   function loadStats() {
     try {
@@ -341,10 +426,14 @@
       return {
         score: Number(raw.score || 0),
         hideTh: Boolean(raw.hideTh),
-        bestMood: raw.bestMood || {}
+        hideRoots: Boolean(raw.hideRoots),
+        strict: Boolean(raw.strict),
+        rateIdx: Number.isInteger(raw.rateIdx) ? raw.rateIdx : 1,
+        bestMood: raw.bestMood || {},
+        mistakeCases: raw.mistakeCases || {}
       };
     } catch {
-      return { score: 0, hideTh: false, bestMood: {} };
+      return { score: 0, hideTh: false, hideRoots: false, strict: false, rateIdx: 1, bestMood: {}, mistakeCases: {} };
     }
   }
   let stats = loadStats();
@@ -369,21 +458,40 @@
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/́/g, ""));
-    u.lang = "ru-RU"; u.rate = 0.92;
+    u.lang = "ru-RU";
+    u.rate = RATES[stats.rateIdx] ?? 0.92;
     speechSynthesis.speak(u);
   }
 
-  function applyThMode() {
+  function applyModes() {
     document.body.classList.toggle("hide-th", stats.hideTh);
-    const btn = document.getElementById("thBtn");
-    btn.textContent = stats.hideTh ? "โชว์ไทย" : "ซ่อนไทย";
-    btn.classList.toggle("active", stats.hideTh);
+    document.body.classList.toggle("hide-roots", stats.hideRoots);
+    const thBtn = document.getElementById("thBtn");
+    thBtn.textContent = stats.hideTh ? "โชว์ไทย" : "ซ่อนไทย";
+    thBtn.classList.toggle("active", stats.hideTh);
+
+    const rootsBtn = document.getElementById("rootsBtn");
+    rootsBtn.textContent = stats.hideRoots ? "โชว์ราก" : "ซ่อนราก";
+    rootsBtn.classList.toggle("active", stats.hideRoots);
+
+    const strictBtn = document.getElementById("strictBtn");
+    strictBtn.textContent = stats.strict ? "โหมด: เข้มงวด" : "โหมด: กันเอง";
+    strictBtn.classList.toggle("active", stats.strict);
+
+    const rate = RATES[stats.rateIdx] ?? 0.92;
+    document.getElementById("rateBtn").textContent = `ความเร็ว: ${rate}x`;
   }
 
-  function toggleTh() {
-    stats.hideTh = !stats.hideTh;
+  function toggleTh() { stats.hideTh = !stats.hideTh; saveStats(); applyModes(); }
+  function toggleRoots() { stats.hideRoots = !stats.hideRoots; saveStats(); applyModes(); }
+  function toggleStrict() { stats.strict = !stats.strict; saveStats(); applyModes(); }
+  function cycleRate() { stats.rateIdx = (stats.rateIdx + 1) % RATES.length; saveStats(); applyModes(); }
+
+  function resetStats() {
+    stats = { score: 0, hideTh: stats.hideTh, hideRoots: stats.hideRoots, strict: stats.strict, rateIdx: stats.rateIdx, bestMood: {}, mistakeCases: {} };
     saveStats();
-    applyThMode();
+    renderScenarios();
+    renderAll();
   }
 
   function renderScenarios() {
@@ -440,14 +548,30 @@
     inp.focus();
   }
 
+  function speakSample() {
+    const step = SCENARIOS[scIdx].steps[Math.min(stepIdx, SCENARIOS[scIdx].steps.length - 1)];
+    speak(step.sample);
+  }
+
   function evaluateReply(text, step) {
     const n = norm(text);
-    if (!n) return { delta: -10, level: "bad", label: "เงียบกริบ", tip: "ลองพิมพ์ตอบก่อนนะ" };
+    const mult = stats.strict ? 1.25 : 1;
+    if (!n) return { delta: Math.round(-10 * mult), level: "bad", label: "เงียบกริบ", tip: "ลองพิมพ์ตอบก่อนนะ" };
     const hitGood = step.good.some(g => n.includes(norm(g)));
     const hitAcc = step.accept.some(a => n.includes(norm(a)));
     if (hitGood) return { delta: 25, level: "ok", label: "ลื่นและตรงบริบท ✓", tip: step.tipOk };
-    if (hitAcc) return { delta: 12, level: "mid", label: "พอเข้าใจได้ (~)", tip: step.tipMid };
-    return { delta: -18, level: "bad", label: "งง / หลุดบริบท ✗", tip: step.tipBad };
+    if (hitAcc) {
+      const d = stats.strict ? 6 : 12;
+      return { delta: d, level: "mid", label: "พอเข้าใจได้ (~)", tip: step.tipMid };
+    }
+    return { delta: Math.round(-18 * mult), level: "bad", label: "งง / หลุดบริบท ✗", tip: step.tipBad };
+  }
+
+  function topMistakeTag() {
+    const entries = Object.entries(stats.mistakeCases || {});
+    if (!entries.length) return "-";
+    entries.sort((a, b) => b[1] - a[1]);
+    return `${entries[0][0]} (${entries[0][1]})`;
   }
 
   function sendReply() {
@@ -464,6 +588,7 @@
     mood = Math.max(0, Math.min(100, mood + res.delta));
     if (res.level === "ok") stats.score += 20;
     else if (res.level === "mid") stats.score += 8;
+    else stats.mistakeCases[sc.caseTag] = (stats.mistakeCases[sc.caseTag] || 0) + 1;
 
     logs.push({ type: "user", ru: text });
     logs.push({
@@ -529,7 +654,7 @@
     document.getElementById("moodLabel").textContent = `ความพอใจของคนฟัง: ${mood}% (${moodTxt})`;
     document.getElementById("turnInfo").textContent = `เทิร์น ${Math.min(stepIdx + 1, sc.steps.length)}/${sc.steps.length}`;
     const best = stats.bestMood[sc.id];
-    document.getElementById("scoreBox").textContent = `คะแนนสะสม: ${stats.score} • สถิติฉากนี้: ${typeof best === "number" ? best + "%" : "-"}`;
+    document.getElementById("scoreBox").textContent = `คะแนนสะสม: ${stats.score} • สถิติฉากนี้: ${typeof best === "number" ? best + "%" : "-"} • พลาดบ่อย: ${topMistakeTag()}`;
 
     const chat = document.getElementById("chat");
     chat.innerHTML = logs.map(m => {
@@ -553,7 +678,7 @@
     });
   }
 
-  applyThMode();
+  applyModes();
   renderScenarios();
   restartScenario();
 </script>
