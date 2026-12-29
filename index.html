@@ -83,14 +83,15 @@
     .verdict.mid { color: var(--warn); }
     .verdict.bad { color: var(--bad); }
     .msg-actions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
-    .composer { display: flex; gap: 8px; flex-wrap: wrap; }
+    .composer { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
     .composer input {
-      flex: 1 1 180px; min-width: 0; background: var(--card); color: var(--text);
-      border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 0.96rem;
+      flex: 1 1 auto; min-width: 0; background: var(--card); color: var(--text);
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font-size: 0.92rem;
     }
+    .composer .small-btn { padding: 9px 10px; font-size: 0.78rem; height: 42px; }
     .send {
       background: var(--accent); color: #fff; border: none; border-radius: 12px;
-      padding: 0 18px; min-height: 44px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      padding: 0 14px; height: 42px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .hint-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
   </style>
@@ -122,7 +123,7 @@
   <div class="chat" id="chat"></div>
 
   <div class="composer">
-    <input id="inp" type="text" placeholder="พิมพ์ภาษารัสเซียเองเลย (ไม่มีช้อยส์)..." autocomplete="off" />
+    <input id="inp" type="text" placeholder="พิมพ์ภาษารัสเซีย..." autocomplete="off" />
     <button class="small-btn" id="micBtn" onclick="startMic()">🎙️ พูด</button>
     <button class="small-btn" onclick="stopSpeak()">⏹ หยุดเสียง</button>
     <button class="send" onclick="sendReply()">ส่ง</button>
