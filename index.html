@@ -7,7 +7,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Russian Live • (ตอบโต้สด)</title>
+  <title>Russian Live • ตอบโต้สด</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -33,12 +33,13 @@
     }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand { font-weight: 800; font-size: 1.08rem; }
-    .top-btns { display: flex; gap: 6px; }
+    .top-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .top-btns button, .small-btn {
       background: var(--card-2); color: var(--text); border: 1px solid var(--line);
       border-radius: 10px; padding: 7px 11px; font-weight: 700; font-size: 0.8rem;
       cursor: pointer; white-space: nowrap;
     }
+    .top-btns button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .scenarios { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
     .sc-btn {
       background: var(--bg); color: var(--muted); border: 1px solid var(--line);
@@ -46,10 +47,19 @@
       cursor: pointer; white-space: nowrap;
     }
     .sc-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sc-btn.weak { border-color: var(--warn); color: var(--warn); }
     .mood-wrap { margin-top: 10px; }
-    .mood-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 6px; }
+    .mood-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
     .bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
     .fill { height: 100%; width: 50%; background: var(--warn); transition: width 0.25s, background 0.25s; }
+    .roots-strip {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center;
+    }
+    .roots-strip .lbl { font-size: 0.78rem; color: var(--muted); }
+    .root-chip {
+      background: var(--bg); color: var(--accent-2); border: 1px solid var(--line);
+      border-radius: 99px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
     .chat {
       background: var(--card); border: 1px solid var(--line); border-radius: 16px;
       padding: 14px; min-height: 290px; max-height: 420px; overflow-y: auto;
@@ -67,19 +77,20 @@
     }
     .ru { font-weight: 800; font-size: 1.02rem; }
     .th { font-size: 0.84rem; color: var(--accent-2); margin-top: 4px; }
+    body.hide-th .th { display: none; }
     .verdict { font-weight: 800; margin-bottom: 3px; }
     .verdict.ok { color: var(--ok); }
     .verdict.mid { color: var(--warn); }
     .verdict.bad { color: var(--bad); }
     .msg-actions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
-    .composer { display: flex; gap: 8px; }
+    .composer { display: flex; gap: 8px; flex-wrap: wrap; }
     .composer input {
-      flex: 1; min-width: 0; background: var(--card); color: var(--text);
+      flex: 1 1 180px; min-width: 0; background: var(--card); color: var(--text);
       border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 0.96rem;
     }
     .send {
       background: var(--accent); color: #fff; border: none; border-radius: 12px;
-      padding: 0 18px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      padding: 0 18px; min-height: 44px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .hint-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
   </style>
@@ -88,9 +99,12 @@
 <div class="wrap">
   <div class="panel">
     <div class="top">
-      <div class="brand">Russian Live • (พิมพ์สด ไม่มีช้อยส์)</div>
+      <div class="brand">Russian Live • ตอบโต้สด</div>
       <div class="top-btns">
+        <button id="thBtn" onclick="toggleTh()">ซ่อนไทย</button>
         <button onclick="showHint()">ใบ้โครง</button>
+        <button onclick="fillSample()">ใส่ตัวอย่าง</button>
+        <button onclick="practiceWeakest()">ซ้อมฉากอ่อน</button>
         <button onclick="restartScenario()">เริ่มฉากใหม่</button>
       </div>
     </div>
@@ -98,23 +112,25 @@
     <div class="mood-wrap">
       <div class="mood-head">
         <span id="moodLabel">ความพอใจของคนฟัง: 50% (เฉยๆ / รอดูท่าที)</span>
-        <span id="turnInfo">ฉาก 1/3</span>
+        <span id="turnInfo">เทิร์น 1/3</span>
       </div>
       <div class="bar"><div class="fill" id="moodFill"></div></div>
     </div>
+    <div class="roots-strip" id="rootsStrip"></div>
   </div>
 
   <div class="chat" id="chat"></div>
 
   <div class="composer">
     <input id="inp" type="text" placeholder="พิมพ์ภาษารัสเซียเองเลย (ไม่มีช้อยส์)..." autocomplete="off" />
-    <button class="small-btn" id="micBtn" onclick="startMic()" title="พูดด้วยเสียง"></button>
+    <button class="small-btn" id="micBtn" onclick="startMic()">🎙️ พูด</button>
+    <button class="small-btn" onclick="stopSpeak()">⏹ หยุดเสียง</button>
     <button class="send" onclick="sendReply()">ส่ง</button>
   </div>
 
   <div class="hint-bar">
     <span id="hintBox">ทริก: ไม่ต้องใส่ขีด ударение ก็ได้ แต่ต้องระวังเคสและคำสุภาพ</span>
-    <span id="scoreBox">คะแนนสะสม: 0</span>
+    <span id="scoreBox">คะแนนสะสม: 0 • สถิติฉากนี้: -</span>
   </div>
 </div>
 
@@ -122,12 +138,14 @@
   const SCENARIOS = [
     {
       id: "airport", name: "1. ตม. มอสโก", role: "เจ้าหน้าที่ ตม.",
+      roots: [["уч", "เรียน"], ["общежи́т", "หอพัก"], ["докум", "เอกสาร"]],
       steps: [
         {
           npc: "Здра́вствуйте. Цель визи́та?",
           npcTh: "สวัสดีครับ จุดประสงค์ที่มาคืออะไร",
           accept: ["учёба", "учеба", "учиться", "студент", "подфак", "я студент", "я приехал учиться"],
           good: ["я приехал учиться", "я студент", "учёба", "учеба", "я приехал на учёбу"],
+          sample: "Я приехал учиться",
           hint: "ลองตอบว่า: Я прие́хал учи́ться หรือ Студе́нт (นักศึกษา)",
           tipOk: "ตรงเป้า! เจ้าหน้าที่เข้าใจทันทีว่ามาเรียน (ไม่ใช่นักท่องเที่ยวทั่วไป)",
           tipMid: "พอจับใจความได้ แต่ถ้าเติมคำเต็มอย่าง «Я прие́хал учи́ться» จะลื่นกว่า",
@@ -138,6 +156,7 @@
           npcTh: "คุณจะพักอยู่ที่ไหน",
           accept: ["в общежитии", "общежитие", "в отеле", "в гостинице"],
           good: ["в общежитии", "я буду жить в общежитии"],
+          sample: "Я буду жить в общежитии",
           hint: "ระวังเคสที่ 6 (Prepositional): общежи́тие → в общежи́тии",
           tipOk: "ผัน «в общежи́тии» เป๊ะมาก! ฟีลนักศึกษาพร้อมเข้า Podfak",
           tipMid: "ใช้คำถูกแล้ว แต่ยังไม่ได้ผันลงท้ายเป็น «в общежи́тии»",
@@ -148,6 +167,7 @@
           npcTh: "โอเค เดินทางปลอดภัยนะ",
           accept: ["спасибо", "большое спасибо", "спасибо большое"],
           good: ["спасибо большое", "большое спасибо"],
+          sample: "Спасибо большое!",
           hint: "ปิดฉากแบบสุภาพ: Спаси́бо большо́е!",
           tipOk: "ปิดฉากสวยมาก สุภาพและเป็นธรรมชาติ",
           tipMid: "รับรู้ได้ แต่เติม «большо́е» จะดูอบอุ่นขึ้น",
@@ -157,12 +177,14 @@
     },
     {
       id: "sim", name: "2. ซิมนักศึกษา", role: "พนักงานร้านมือถือ",
+      roots: [["сет", "เครือข่าย"], ["плат", "จ่ายเงิน"], ["цен", "ราคา"]],
       steps: [
         {
           npc: "Что вам подсказа́ть?",
           npcTh: "ให้ช่วยแนะนำอะไรครับ",
           accept: ["сим-карта", "симка", "интернет", "тариф", "нужен интернет", "студенческий тариф"],
           good: ["мне нужен интернет", "студенческий тариф", "нужна сим-карта"],
+          sample: "Мне нужен интернет",
           hint: "บอกความต้องการ: Мне ну́жен интерне́т หรือ Тари́ф для студе́нтов",
           tipOk: "ชัดเจน เข้าใจง่าย พนักงานหยิบแพ็กเกจให้ถูกทันที",
           tipMid: "พอเดาได้ แต่ลองใช้ «Мне ну́жен...» นำหน้า",
@@ -170,9 +192,10 @@
         },
         {
           npc: "Есть студе́нческий тари́ф. Ско́лько гигабай́т?",
-          npcTh: "มีแพ็กเกจนักศึกษาครับ เอา сколько GB ดี",
+          npcTh: "มีแพ็กเกจนักศึกษาครับ เอากี่ GB ดี",
           accept: ["много", "побольше", "десять", "двадцать", "тридцать", "10", "20", "30", "50"],
           good: ["побольше", "много", "тридцать"],
+          sample: "Побольше, пожалуйста",
           hint: "บอกปริมาณหรือคำว่า мно́го / побо́льше",
           tipOk: "บอกสเปกตรงใจสายเน็ตแรง",
           tipMid: "เข้าใจได้ แต่ยังไม่ค่อยเป็นธรรมชาติ",
@@ -183,6 +206,7 @@
           npcTh: "จ่ายบัตรหรือเงินสดครับ",
           accept: ["картой", "карту", "наличными", "наличкой"],
           good: ["картой", "наличными"],
+          sample: "Картой, пожалуйста",
           hint: "เคสเครื่องมือ (Instrumental): ка́ртой หรือ нали́чными",
           tipOk: "เป๊ะ! จบดีลไวมาก",
           tipMid: "เกือบถูก แต่ระวังหางเสียง -ой / -ыми",
@@ -192,12 +216,14 @@
     },
     {
       id: "cafeteria", name: "3. โรงอาหารมหาลัย", role: "ป้าโรงอาหาร",
+      roots: [["ед", "อาหาร"], ["пи", "ดื่ม"], ["вкус", "รสชาติ"]],
       steps: [
         {
           npc: "Сле́дующий! Что бу́дете брать?",
           npcTh: "คนต่อไป! จะเอาอะไร",
           accept: ["суп", "кофе", "чай", "хлеб", "котлету", "борщ", "я буду"],
           good: ["я буду суп и чай", "дайте кофе", "борщ и хлеб"],
+          sample: "Я буду суп и чай",
           hint: "สั่งแบบสั้นๆ: Я бу́ду... หรือ Да́йте, пожа́луйста...",
           tipOk: "สั่งคล่องเหมือนอยู่หอพักจริง!",
           tipMid: "พอได้ แต่เติม пожа́луйста จะนุ่มขึ้น",
@@ -208,6 +234,7 @@
           npcTh: "ใส่น้ำตาลไหม",
           accept: ["да", "нет", "немного", "без сахара", "с сахаром"],
           good: ["да, немного", "без сахара", "с сахаром"],
+          sample: "Без сахара",
           hint: "ตอบสั้นๆ: Да, немно́го หรือ Без са́хара",
           tipOk: "ตอบทันใจคิวหลังไม่ด่า!",
           tipMid: "เข้าใจได้ แต่ลองขยายนิดนึง",
@@ -218,6 +245,7 @@
           npcTh: "ทั้งหมด 300 รูเบิล",
           accept: ["спасибо", "вот", "держите", "пожалуйста"],
           good: ["спасибо, вот", "держите, спасибо"],
+          sample: "Спасибо, вот",
           hint: "รับของแบบสุภาพ: Спаси́бо, вот.",
           tipOk: "มารยาทดีเยี่ยม!",
           tipMid: "โอเคอยู่",
@@ -227,12 +255,14 @@
     },
     {
       id: "repair", name: "4. ร้านซ่อมมือถือ/คอม", role: "ช่างซ่อม",
+      roots: [["звук", "เสียง"], ["лом", "พัง"], ["провер", "ตรวจ"]],
       steps: [
         {
           npc: "Что случи́лось с телефо́ном?",
           npcTh: "มือถือเป็นอะไรมา",
           accept: ["не работает", "сломался", "разбился", "батарея", "звук", "динамик"],
           good: ["не работает динамик", "сломался", "быстро разряжается"],
+          sample: "Не работает динамик",
           hint: "บอกอาการ: Не рабо́тает... หรือ Слома́лся",
           tipOk: "สาย Sound Engineer บอกอาการชัดมาก!",
           tipMid: "พอจับประเด็นได้",
@@ -243,6 +273,7 @@
           npcTh: "รอได้ไหม 1 ชั่วโมง",
           accept: ["да", "конечно", "хорошо", "ладно", "без проблем"],
           good: ["да, конечно", "хорошо", "без проблем"],
+          sample: "Да, конечно",
           hint: "ตอบรับ: Да, коне́чно หรือ Хорошо́",
           tipOk: "คุยงานรู้เรื่องสุดๆ",
           tipMid: "รับรู้ได้",
@@ -253,6 +284,7 @@
           npcTh: "เสร็จแล้ว ลองเช็กดู",
           accept: ["спасибо", "отлично", "супер", "работает"],
           good: ["спасибо, отлично", "отлично, работает"],
+          sample: "Отлично, спасибо!",
           hint: "ชม/ขอบคุณ: Отли́чно, спаси́бо!",
           tipOk: "จบงานสวย!",
           tipMid: "โอเค",
@@ -262,12 +294,14 @@
     },
     {
       id: "interview", name: "5. สัมภาษณ์ทุน", role: "กรรมการ",
+      roots: [["стипе́нд", "ทุน"], ["экза́м", "สอบ"], ["вопро́с", "คำถาม"]],
       steps: [
         {
           npc: "Почему́ вы хоти́те учи́ться в Росси́и?",
           npcTh: "ทำไมถึงอยากมาเรียนที่รัสเซีย",
           accept: ["язык", "образование", "культура", "университет", "хочу", "интересно"],
           good: ["я хочу изучать язык и культуру", "мне нравится культура"],
+          sample: "Я хочу изучать язык и культуру",
           hint: "ตอบจุดยืน: Я хочу́... / Мне интере́сна культу́ра",
           tipOk: "มีน้ำหนัก! กรรมการพยักหน้าเลย",
           tipMid: "พอมีไอเดีย แต่ยังสั้นไปสำหรับรอบสัมภาษณ์",
@@ -278,6 +312,7 @@
           npcTh: "เตรียมตัวสอบยังไง",
           accept: ["каждый день", "читаю", "учу", "занимаюсь", "практикуюсь"],
           good: ["я занимаюсь каждый день", "читаю и учу слова"],
+          sample: "Я занимаюсь каждый день",
           hint: "บอกวินัย: Я занима́юсь ка́ждый день",
           tipOk: "แสดงวินัยชัดมาก!",
           tipMid: "เข้าใจได้ แต่ลองเพิ่มความถี่",
@@ -288,6 +323,7 @@
           npcTh: "มีคำถามอะไรไหม",
           accept: ["нет", "спасибо", "вопросов нет", "понятно"],
           good: ["спасибо, вопросов нет", "нет, спасибо"],
+          sample: "Спасибо, вопросов нет",
           hint: "ปิดคำถาม: Спаси́бо, вопро́сов нет.",
           tipOk: "นิ่งและสุภาพมาก พร้อมติดทุน!",
           tipMid: "พอได้",
@@ -298,13 +334,35 @@
   ];
 
   const KEY = "russian_live_v1";
-  let savedScore = Number(localStorage.getItem(KEY) || 0);
+  function loadStats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+      return {
+        score: Number(raw.score || 0),
+        hideTh: Boolean(raw.hideTh),
+        bestMood: raw.bestMood || {}
+      };
+    } catch {
+      return { score: 0, hideTh: false, bestMood: {} };
+    }
+  }
+  let stats = loadStats();
   let scIdx = 0;
   let stepIdx = 0;
   let mood = 50;
+  let finished = false;
   let logs = [];
+  let rec = null;
 
   const norm = s => s.toLowerCase().replace(/ё/g, "е").replace(/́/g, "").replace(/[.,!?…]/g, "").trim();
+
+  function saveStats() {
+    localStorage.setItem(KEY, JSON.stringify(stats));
+  }
+
+  function stopSpeak() {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
 
   function speak(text) {
     if (!("speechSynthesis" in window)) return;
@@ -314,27 +372,71 @@
     speechSynthesis.speak(u);
   }
 
+  function applyThMode() {
+    document.body.classList.toggle("hide-th", stats.hideTh);
+    const btn = document.getElementById("thBtn");
+    btn.textContent = stats.hideTh ? "โชว์ไทย" : "ซ่อนไทย";
+    btn.classList.toggle("active", stats.hideTh);
+  }
+
+  function toggleTh() {
+    stats.hideTh = !stats.hideTh;
+    saveStats();
+    applyThMode();
+  }
+
   function renderScenarios() {
     const el = document.getElementById("scenarios");
-    el.innerHTML = SCENARIOS.map((s, i) =>
-      `<button class="sc-btn ${i===scIdx?'active':''}" onclick="selectScenario(${i})">${s.name}</button>`
+    el.innerHTML = SCENARIOS.map((s, i) => {
+      const best = stats.bestMood[s.id];
+      const weakCls = typeof best === "number" && best < 50 ? " weak" : "";
+      const tag = typeof best === "number" ? ` (${best}%)` : "";
+      return `<button class="sc-btn ${i===scIdx?'active':''}${weakCls}" onclick="selectScenario(${i})">${s.name}${tag}</button>`;
+    }).join("");
+  }
+
+  function renderRootsStrip() {
+    const sc = SCENARIOS[scIdx];
+    const el = document.getElementById("rootsStrip");
+    el.innerHTML = `<span class="lbl">รากที่เกี่ยว:</span>` + sc.roots.map(([r, m]) =>
+      `<button class="root-chip" onclick="speak('${r}')">${r} • ${m}</button>`
     ).join("");
   }
 
   function selectScenario(i) { scIdx = i; restartScenario(); }
 
+  function practiceWeakest() {
+    let target = 0;
+    let lowest = Infinity;
+    SCENARIOS.forEach((s, i) => {
+      const best = stats.bestMood[s.id];
+      const val = typeof best === "number" ? best : 49;
+      if (val < lowest) { lowest = val; target = i; }
+    });
+    scIdx = target;
+    restartScenario();
+  }
+
   function restartScenario() {
     const sc = SCENARIOS[scIdx];
-    stepIdx = 0; mood = 50;
+    stepIdx = 0; mood = 50; finished = false;
     logs = [{ type: "npc", ru: sc.steps[0].npc, th: `${sc.role}: ${sc.steps[0].npcTh}` }];
     renderScenarios();
+    renderRootsStrip();
     renderAll();
     speak(sc.steps[0].npc);
   }
 
   function showHint() {
-    const step = SCENARIOS[scIdx].steps[stepIdx] || SCENARIOS[scIdx].steps.at(-1);
+    const step = SCENARIOS[scIdx].steps[Math.min(stepIdx, SCENARIOS[scIdx].steps.length - 1)];
     document.getElementById("hintBox").textContent = step.hint;
+  }
+
+  function fillSample() {
+    const step = SCENARIOS[scIdx].steps[Math.min(stepIdx, SCENARIOS[scIdx].steps.length - 1)];
+    const inp = document.getElementById("inp");
+    inp.value = step.sample;
+    inp.focus();
   }
 
   function evaluateReply(text, step) {
@@ -348,6 +450,7 @@
   }
 
   function sendReply() {
+    if (finished) return;
     const inp = document.getElementById("inp");
     const text = inp.value.trim();
     if (!text) return;
@@ -358,9 +461,8 @@
     const res = evaluateReply(text, step);
 
     mood = Math.max(0, Math.min(100, mood + res.delta));
-    if (res.level === "ok") savedScore += 20;
-    else if (res.level === "mid") savedScore += 8;
-    localStorage.setItem(KEY, String(savedScore));
+    if (res.level === "ok") stats.score += 20;
+    else if (res.level === "mid") stats.score += 8;
 
     logs.push({ type: "user", ru: text });
     logs.push({
@@ -368,30 +470,50 @@
       th: `${res.tip} (ความพอใจ ${res.delta >= 0 ? "+" : ""}${res.delta}%)`
     });
 
-    stepIdx++;
-    if (stepIdx < sc.steps.length) {
+    if (stepIdx < sc.steps.length - 1) {
+      stepIdx++;
       const next = sc.steps[stepIdx];
       logs.push({ type: "npc", ru: next.npc, th: `${sc.role}: ${next.npcTh}` });
       speak(next.npc);
     } else {
+      finished = true;
+      const prevBest = stats.bestMood[sc.id] ?? 0;
+      if (mood > prevBest) stats.bestMood[sc.id] = mood;
       const summary = mood >= 75 ? "คนฟังประทับใจมาก!" : mood >= 45 ? "พอสื่อสารรอดตัวได้" : "ต้องซ้อมเคสกับคำตอบสั้นๆ เพิ่ม";
       logs.push({
         type: "sys", verdict: `จบฉาก • ความพอใจสุดท้าย ${mood}%`,
         level: mood >= 75 ? "ok" : mood >= 45 ? "mid" : "bad",
         th: `${summary} — กด "เริ่มฉากใหม่" หรือเปลี่ยนฉากด้านบนได้เลย`
       });
+      renderScenarios();
     }
+    saveStats();
     renderAll();
   }
 
   function startMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = document.getElementById("micBtn");
     if (!SR) { alert("เบราว์เซอร์นี้ไม่รองรับไมค์ในหน้าเว็บ พิมพ์เอาได้เลยครับ"); return; }
-    const rec = new SR();
+    if (rec) {
+      try { rec.stop(); } catch {}
+      rec = null;
+      btn.textContent = "🎙️ พูด";
+      return;
+    }
+    stopSpeak();
+    rec = new SR();
     rec.lang = "ru-RU";
+    btn.textContent = "กำลังฟัง...";
     rec.onresult = e => {
       document.getElementById("inp").value = e.results[0][0].transcript;
+      btn.textContent = "🎙️ พูด";
+      rec = null;
       sendReply();
+    };
+    rec.onerror = rec.onend = () => {
+      btn.textContent = "🎙️ พูด";
+      rec = null;
     };
     rec.start();
   }
@@ -404,16 +526,17 @@
 
     const moodTxt = mood >= 75 ? "พอใจมาก / ลื่นหู" : mood >= 45 ? "เฉยๆ / รอดูท่าที" : "เริ่มงง / ตึงเครียด";
     document.getElementById("moodLabel").textContent = `ความพอใจของคนฟัง: ${mood}% (${moodTxt})`;
-    document.getElementById("turnInfo").textContent = `ฉาก ${Math.min(stepIdx + 1, sc.steps.length)}/${sc.steps.length}`;
-    document.getElementById("scoreBox").textContent = `คะแนนสะสม: ${savedScore}`;
+    document.getElementById("turnInfo").textContent = `เทิร์น ${Math.min(stepIdx + 1, sc.steps.length)}/${sc.steps.length}`;
+    const best = stats.bestMood[sc.id];
+    document.getElementById("scoreBox").textContent = `คะแนนสะสม: ${stats.score} • สถิติฉากนี้: ${typeof best === "number" ? best + "%" : "-"}`;
 
     const chat = document.getElementById("chat");
-    chat.innerHTML = logs.map((m, i) => {
+    chat.innerHTML = logs.map(m => {
       if (m.type === "sys") {
         return `<div class="msg sys"><div class="verdict ${m.level}">${m.verdict}</div><div>${m.th}</div></div>`;
       }
       const speakBtn = m.type === "npc"
-        ? `<div class="msg-actions"><button class="small-btn" onclick="speak(\`${m.ru.replace(/`/g,"")}\`)"> ฟังเสียง</button></div>`
+        ? `<div class="msg-actions"><button class="small-btn" onclick="speak(\`${m.ru.replace(/`/g,"")}\`)">🔊 ฟังเสียง</button></div>`
         : "";
       return `<div class="msg ${m.type}"><div class="ru">${m.ru}</div>${m.th ? `<div class="th">${m.th}</div>` : ""}${speakBtn}</div>`;
     }).join("");
@@ -429,6 +552,7 @@
     });
   }
 
+  applyThMode();
   renderScenarios();
   restartScenario();
 </script>
