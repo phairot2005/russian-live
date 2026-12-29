@@ -1,4 +1,4 @@
-const CACHE = "russian-live-v1";
+const CACHE = "russian-live-v2";
 const ASSETS = ["./", "./index.html", "./1798532809452.png"];
 
 self.addEventListener("install", (e) => {
