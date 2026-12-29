@@ -1,5 +1,5 @@
 const CACHE = "russian-live-v1";
-const ASSETS = ["./", "./index.html", "./icon-rl.png"];
+const ASSETS = ["./", "./index.html", "./1798532809452.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
